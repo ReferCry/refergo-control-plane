@@ -1,0 +1,586 @@
+{
+  "id": "af6aed7c-618f-4ad2-ac9a-6316dffff7d7",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "refergo_ops.audit_log": {
+      "name": "audit_log",
+      "schema": "refergo_ops",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigserial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "demo_session_id": {
+          "name": "demo_session_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action": {
+          "name": "action",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entity_type": {
+          "name": "entity_type",
+          "type": "varchar(40)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entity_id": {
+          "name": "entity_id",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "before_state": {
+          "name": "before_state",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "after_state": {
+          "name": "after_state",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "idx_audit_log_session_id_desc": {
+          "name": "idx_audit_log_session_id_desc",
+          "columns": [
+            {
+              "expression": "demo_session_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "audit_log_demo_session_id_demo_sessions_id_fk": {
+          "name": "audit_log_demo_session_id_demo_sessions_id_fk",
+          "tableFrom": "audit_log",
+          "tableTo": "demo_sessions",
+          "schemaTo": "refergo_ops",
+          "columnsFrom": [
+            "demo_session_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "refergo_ops.delivery_resolution_overrides": {
+      "name": "delivery_resolution_overrides",
+      "schema": "refergo_ops",
+      "columns": {
+        "demo_session_id": {
+          "name": "demo_session_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "failed_delivery_id": {
+          "name": "failed_delivery_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resolved": {
+          "name": "resolved",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resolution_note": {
+          "name": "resolution_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "delivery_resolution_overrides_demo_session_id_demo_sessions_id_fk": {
+          "name": "delivery_resolution_overrides_demo_session_id_demo_sessions_id_fk",
+          "tableFrom": "delivery_resolution_overrides",
+          "tableTo": "demo_sessions",
+          "schemaTo": "refergo_ops",
+          "columnsFrom": [
+            "demo_session_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "delivery_resolution_overrides_demo_session_id_failed_delivery_id_pk": {
+          "name": "delivery_resolution_overrides_demo_session_id_failed_delivery_id_pk",
+          "columns": [
+            "demo_session_id",
+            "failed_delivery_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "refergo_ops.demo_sessions": {
+      "name": "demo_sessions",
+      "schema": "refergo_ops",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "ip_hash": {
+          "name": "ip_hash",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "idx_demo_sessions_expires_at": {
+          "name": "idx_demo_sessions_expires_at",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "refergo_ops.escalation_triage_overrides": {
+      "name": "escalation_triage_overrides",
+      "schema": "refergo_ops",
+      "columns": {
+        "demo_session_id": {
+          "name": "demo_session_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "escalation_id": {
+          "name": "escalation_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resolution_note": {
+          "name": "resolution_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "escalation_triage_overrides_demo_session_id_demo_sessions_id_fk": {
+          "name": "escalation_triage_overrides_demo_session_id_demo_sessions_id_fk",
+          "tableFrom": "escalation_triage_overrides",
+          "tableTo": "demo_sessions",
+          "schemaTo": "refergo_ops",
+          "columnsFrom": [
+            "demo_session_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "escalation_triage_overrides_demo_session_id_escalation_id_pk": {
+          "name": "escalation_triage_overrides_demo_session_id_escalation_id_pk",
+          "columns": [
+            "demo_session_id",
+            "escalation_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "chk_escalation_triage_status": {
+          "name": "chk_escalation_triage_status",
+          "value": "\"refergo_ops\".\"escalation_triage_overrides\".\"status\" IN ('OPEN', 'HANDLED', 'DISMISSED')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "refergo_ops.ip_session_limits": {
+      "name": "ip_session_limits",
+      "schema": "refergo_ops",
+      "columns": {
+        "ip_hash": {
+          "name": "ip_hash",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "window_start": {
+          "name": "window_start",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "session_count": {
+          "name": "session_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "idx_ip_session_limits_expires_at": {
+          "name": "idx_ip_session_limits_expires_at",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "ip_session_limits_ip_hash_window_start_pk": {
+          "name": "ip_session_limits_ip_hash_window_start_pk",
+          "columns": [
+            "ip_hash",
+            "window_start"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "refergo_ops.payment_reviews": {
+      "name": "payment_reviews",
+      "schema": "refergo_ops",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigserial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "demo_session_id": {
+          "name": "demo_session_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "order_id": {
+          "name": "order_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider": {
+          "name": "provider",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount_pen": {
+          "name": "amount_pen",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "operation_code": {
+          "name": "operation_code",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fixture_svg_key": {
+          "name": "fixture_svg_key",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rejection_reason": {
+          "name": "rejection_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "payment_reviews_demo_session_id_demo_sessions_id_fk": {
+          "name": "payment_reviews_demo_session_id_demo_sessions_id_fk",
+          "tableFrom": "payment_reviews",
+          "tableTo": "demo_sessions",
+          "schemaTo": "refergo_ops",
+          "columnsFrom": [
+            "demo_session_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "uq_payment_reviews_session_order_provider_op": {
+          "name": "uq_payment_reviews_session_order_provider_op",
+          "nullsNotDistinct": false,
+          "columns": [
+            "demo_session_id",
+            "order_id",
+            "provider",
+            "operation_code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "chk_payment_reviews_provider": {
+          "name": "chk_payment_reviews_provider",
+          "value": "\"refergo_ops\".\"payment_reviews\".\"provider\" IN ('yape', 'plin')"
+        },
+        "chk_payment_reviews_amount_pos": {
+          "name": "chk_payment_reviews_amount_pos",
+          "value": "\"refergo_ops\".\"payment_reviews\".\"amount_pen\" > 0"
+        },
+        "chk_payment_reviews_status": {
+          "name": "chk_payment_reviews_status",
+          "value": "\"refergo_ops\".\"payment_reviews\".\"status\" IN ('PENDING_REVIEW', 'VERIFIED', 'REJECTED_FRAUD')"
+        },
+        "chk_payment_reviews_rejection_reason": {
+          "name": "chk_payment_reviews_rejection_reason",
+          "value": "\"refergo_ops\".\"payment_reviews\".\"status\" <> 'REJECTED_FRAUD' OR length(btrim(COALESCE(\"refergo_ops\".\"payment_reviews\".\"rejection_reason\", ''))) BETWEEN 1 AND 500"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "refergo_ops.session_takeover_overrides": {
+      "name": "session_takeover_overrides",
+      "schema": "refergo_ops",
+      "columns": {
+        "demo_session_id": {
+          "name": "demo_session_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "phone_number": {
+          "name": "phone_number",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "override_kind": {
+          "name": "override_kind",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "human_takeover_until": {
+          "name": "human_takeover_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "released_at": {
+          "name": "released_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "session_takeover_overrides_demo_session_id_demo_sessions_id_fk": {
+          "name": "session_takeover_overrides_demo_session_id_demo_sessions_id_fk",
+          "tableFrom": "session_takeover_overrides",
+          "tableTo": "demo_sessions",
+          "schemaTo": "refergo_ops",
+          "columnsFrom": [
+            "demo_session_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "session_takeover_overrides_demo_session_id_phone_number_pk": {
+          "name": "session_takeover_overrides_demo_session_id_phone_number_pk",
+          "columns": [
+            "demo_session_id",
+            "phone_number"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "chk_takeover_override_kind": {
+          "name": "chk_takeover_override_kind",
+          "value": "\"refergo_ops\".\"session_takeover_overrides\".\"override_kind\" IN ('EXTEND', 'RELEASE')"
+        },
+        "chk_takeover_override_paired": {
+          "name": "chk_takeover_override_paired",
+          "value": "(\"refergo_ops\".\"session_takeover_overrides\".\"override_kind\" = 'EXTEND' AND \"refergo_ops\".\"session_takeover_overrides\".\"human_takeover_until\" IS NOT NULL AND \"refergo_ops\".\"session_takeover_overrides\".\"released_at\" IS NULL) OR (\"refergo_ops\".\"session_takeover_overrides\".\"override_kind\" = 'RELEASE' AND \"refergo_ops\".\"session_takeover_overrides\".\"human_takeover_until\" IS NULL AND \"refergo_ops\".\"session_takeover_overrides\".\"released_at\" IS NOT NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "refergo_ops": "refergo_ops"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

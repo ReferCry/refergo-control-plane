@@ -1,0 +1,1971 @@
+openapi: 3.1.0
+info:
+  title: ReferGo Control Plane API
+  description: Operational control plane for the ReferGo WhatsApp B2B shipping
+    platform with isolated Overlay Delta demo sandboxes.
+  version: 0.1.0
+components:
+  securitySchemes:
+    demoSessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-refergo_demo
+      description: Signed HMAC-SHA256 demo sandbox session cookie (refergo_demo in
+        local dev).
+  schemas:
+    ProblemDetails:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        requestId:
+          type: string
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - requestId
+      additionalProperties: false
+paths:
+  /healthz:
+    get:
+      operationId: getHealthz
+      summary: Process liveness probe
+      tags:
+        - Health
+      security: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                      - ok
+                required:
+                  - status
+                additionalProperties: false
+        "500":
+          description: Internal Server Error (RFC 9457 Problem Details)
+          content:
+            application/problem+json:
+              schema: &a1
+                $ref: "#/components/schemas/ProblemDetails"
+  /readyz:
+    get:
+      operationId: getReadyz
+      summary: Database readiness probe
+      tags:
+        - Health
+      security: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                      - ready
+                required:
+                  - status
+                additionalProperties: false
+        "500":
+          description: Internal Server Error (RFC 9457 Problem Details)
+          content:
+            application/problem+json:
+              schema: *a1
+        "503":
+          description: RFC 9457 Problem Details (503)
+          content:
+            application/problem+json:
+              schema: *a1
+  /api/v1/sandbox/session:
+    post:
+      operationId: initSandboxSession
+      summary: Initialize or reuse an isolated demo sandbox session
+      tags:
+        - Sandbox
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: {}
+              additionalProperties: false
+      security: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  expiresAt:
+                    type: string
+                  ttlMinutes:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  isNew:
+                    type: boolean
+                  features:
+                    type: object
+                    properties:
+                      paymentReviews:
+                        type: boolean
+                    required:
+                      - paymentReviews
+                    additionalProperties: false
+                required:
+                  - expiresAt
+                  - ttlMinutes
+                  - isNew
+                  - features
+                additionalProperties: false
+        "400":
+          description: RFC 9457 Problem Details (400)
+          content:
+            application/problem+json:
+              schema: *a1
+        "403":
+          description: RFC 9457 Problem Details (403)
+          content:
+            application/problem+json:
+              schema: *a1
+        "415":
+          description: RFC 9457 Problem Details (415)
+          content:
+            application/problem+json:
+              schema: *a1
+        "429":
+          description: RFC 9457 Problem Details (429)
+          content:
+            application/problem+json:
+              schema: *a1
+        "500":
+          description: Internal Server Error (RFC 9457 Problem Details)
+          content:
+            application/problem+json:
+              schema: *a1
+        "503":
+          description: RFC 9457 Problem Details (503)
+          content:
+            application/problem+json:
+              schema: *a1
+  /api/v1/sandbox/reset:
+    post:
+      operationId: resetSandboxSession
+      summary: Reset all caller session deltas and reseed enabled P1 fixtures
+      tags:
+        - Sandbox
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: {}
+              additionalProperties: false
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  resetAt:
+                    type: string
+                  clearedDeltas:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  seededPaymentReviews:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                required:
+                  - resetAt
+                  - clearedDeltas
+                  - seededPaymentReviews
+                additionalProperties: false
+        "400":
+          description: RFC 9457 Problem Details (400)
+          content:
+            application/problem+json:
+              schema: *a1
+        "401":
+          description: RFC 9457 Problem Details (401)
+          content:
+            application/problem+json:
+              schema: *a1
+        "403":
+          description: RFC 9457 Problem Details (403)
+          content:
+            application/problem+json:
+              schema: *a1
+        "415":
+          description: RFC 9457 Problem Details (415)
+          content:
+            application/problem+json:
+              schema: *a1
+        "429":
+          description: RFC 9457 Problem Details (429)
+          content:
+            application/problem+json:
+              schema: *a1
+        "500":
+          description: Internal Server Error (RFC 9457 Problem Details)
+          content:
+            application/problem+json:
+              schema: *a1
+        "503":
+          description: RFC 9457 Problem Details (503)
+          content:
+            application/problem+json:
+              schema: *a1
+  /api/v1/overview:
+    get:
+      operationId: getOverview
+      summary: Aggregated operational KPIs for the caller sandbox session
+      tags:
+        - Overview
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ordersCount:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  activeTakeovers:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  openEscalations:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  unresolvedDeliveries:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  latestSyncRun:
+                    anyOf:
+                      - type: object
+                        properties:
+                          id:
+                            type: integer
+                            exclusiveMinimum: 0
+                            maximum: 9007199254740991
+                          status:
+                            type: string
+                          startedAt:
+                            type: string
+                          finishedAt:
+                            type:
+                              - string
+                              - "null"
+                          addedCount:
+                            type: integer
+                            minimum: 0
+                            maximum: 9007199254740991
+                          updatedCount:
+                            type: integer
+                            minimum: 0
+                            maximum: 9007199254740991
+                          abortedReason:
+                            type:
+                              - string
+                              - "null"
+                        required:
+                          - id
+                          - status
+                          - startedAt
+                          - finishedAt
+                          - addedCount
+                          - updatedCount
+                          - abortedReason
+                        additionalProperties: false
+                      - type: "null"
+                  rateLimits:
+                    type: object
+                    properties:
+                      bucketDate:
+                        type: string
+                      metrics:
+                        type: object
+                        properties:
+                          aiTurns:
+                            type: integer
+                            minimum: 0
+                            maximum: 9007199254740991
+                          audioTurns:
+                            type: integer
+                            minimum: 0
+                            maximum: 9007199254740991
+                          realDniLookups:
+                            type: integer
+                            minimum: 0
+                            maximum: 9007199254740991
+                          waOutboundMsgs:
+                            type: integer
+                            minimum: 0
+                            maximum: 9007199254740991
+                        required:
+                          - aiTurns
+                          - audioTurns
+                          - realDniLookups
+                          - waOutboundMsgs
+                        additionalProperties: false
+                    required:
+                      - bucketDate
+                      - metrics
+                    additionalProperties: false
+                required:
+                  - ordersCount
+                  - activeTakeovers
+                  - openEscalations
+                  - unresolvedDeliveries
+                  - latestSyncRun
+                  - rateLimits
+                additionalProperties: false
+        "401":
+          description: RFC 9457 Problem Details (401)
+          content:
+            application/problem+json:
+              schema: *a1
+        "500":
+          description: Internal Server Error (RFC 9457 Problem Details)
+          content:
+            application/problem+json:
+              schema: *a1
+        "503":
+          description: RFC 9457 Problem Details (503)
+          content:
+            application/problem+json:
+              schema: *a1
+  /api/v1/orders:
+    get:
+      operationId: listOrders
+      summary: List synthetic demo orders (excludes raw_payload)
+      tags:
+        - Orders
+      parameters:
+        - schema:
+            default: 50
+            type: integer
+            minimum: 1
+            maximum: 100
+          in: query
+          name: limit
+          required: false
+        - schema:
+            default: 0
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          in: query
+          name: offset
+          required: false
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                          exclusiveMinimum: 0
+                          maximum: 9007199254740991
+                        agencyId:
+                          type: integer
+                          exclusiveMinimum: 0
+                          maximum: 9007199254740991
+                        agencyName:
+                          type: string
+                        agencyBrand:
+                          type: string
+                        externalCode:
+                          type:
+                            - string
+                            - "null"
+                        status:
+                          type: string
+                        dni:
+                          type: string
+                        customerPhoneMasked:
+                          type: string
+                        recipientPhoneMasked:
+                          type: string
+                        totalPen:
+                          type:
+                            - number
+                            - "null"
+                        createdAt:
+                          type: string
+                      required:
+                        - id
+                        - agencyId
+                        - agencyName
+                        - agencyBrand
+                        - externalCode
+                        - status
+                        - dni
+                        - customerPhoneMasked
+                        - recipientPhoneMasked
+                        - totalPen
+                        - createdAt
+                      additionalProperties: false
+                  total:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  limit:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  offset:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                required:
+                  - items
+                  - total
+                  - limit
+                  - offset
+                additionalProperties: false
+        "400":
+          description: RFC 9457 Problem Details (400)
+          content:
+            application/problem+json:
+              schema: *a1
+        "401":
+          description: RFC 9457 Problem Details (401)
+          content:
+            application/problem+json:
+              schema: *a1
+        "500":
+          description: Internal Server Error (RFC 9457 Problem Details)
+          content:
+            application/problem+json:
+              schema: *a1
+        "503":
+          description: RFC 9457 Problem Details (503)
+          content:
+            application/problem+json:
+              schema: *a1
+  /api/v1/escalations:
+    get:
+      operationId: listEscalations
+      summary: List AI advisor escalations overlaid with session triage overrides
+      tags:
+        - Escalations
+      parameters:
+        - schema:
+            default: 50
+            type: integer
+            minimum: 1
+            maximum: 100
+          in: query
+          name: limit
+          required: false
+        - schema:
+            default: 0
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          in: query
+          name: offset
+          required: false
+        - schema:
+            type: string
+            enum:
+              - OPEN
+              - HANDLED
+              - DISMISSED
+          in: query
+          name: status
+          required: false
+        - schema:
+            type: string
+            minLength: 1
+            maxLength: 40
+          in: query
+          name: category
+          required: false
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                          exclusiveMinimum: 0
+                          maximum: 9007199254740991
+                        sessionKey:
+                          type: string
+                        category:
+                          type: string
+                        status:
+                          type: string
+                          enum:
+                            - OPEN
+                            - HANDLED
+                            - DISMISSED
+                        customerMessage:
+                          type: string
+                        leadProfile:
+                          type: object
+                          properties:
+                            intent:
+                              type: string
+                            brand:
+                              type: string
+                            district:
+                              type: string
+                            packageTier:
+                              type: string
+                          additionalProperties: false
+                        resolutionNote:
+                          type:
+                            - string
+                            - "null"
+                        createdAt:
+                          type: string
+                        updatedAt:
+                          type: string
+                      required:
+                        - id
+                        - sessionKey
+                        - category
+                        - status
+                        - customerMessage
+                        - leadProfile
+                        - resolutionNote
+                        - createdAt
+                        - updatedAt
+                      additionalProperties: false
+                  total:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  limit:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  offset:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                required:
+                  - items
+                  - total
+                  - limit
+                  - offset
+                additionalProperties: false
+        "400":
+          description: RFC 9457 Problem Details (400)
+          content:
+            application/problem+json:
+              schema: *a1
+        "401":
+          description: RFC 9457 Problem Details (401)
+          content:
+            application/problem+json:
+              schema: *a1
+        "500":
+          description: Internal Server Error (RFC 9457 Problem Details)
+          content:
+            application/problem+json:
+              schema: *a1
+        "503":
+          description: RFC 9457 Problem Details (503)
+          content:
+            application/problem+json:
+              schema: *a1
+  /api/v1/escalations/{id}:
+    patch:
+      operationId: triageEscalation
+      summary: Transition an OPEN escalation to HANDLED or DISMISSED
+      tags:
+        - Escalations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - HANDLED
+                    - DISMISSED
+                resolutionNote:
+                  type: string
+                  maxLength: 500
+              required:
+                - status
+      parameters:
+        - schema:
+            type: string
+            pattern: ^[1-9]\d*$
+          in: path
+          name: id
+          required: true
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  sessionKey:
+                    type: string
+                  category:
+                    type: string
+                  status:
+                    type: string
+                    enum:
+                      - OPEN
+                      - HANDLED
+                      - DISMISSED
+                  customerMessage:
+                    type: string
+                  leadProfile:
+                    type: object
+                    properties:
+                      intent:
+                        type: string
+                      brand:
+                        type: string
+                      district:
+                        type: string
+                      packageTier:
+                        type: string
+                    additionalProperties: false
+                  resolutionNote:
+                    type:
+                      - string
+                      - "null"
+                  createdAt:
+                    type: string
+                  updatedAt:
+                    type: string
+                required:
+                  - id
+                  - sessionKey
+                  - category
+                  - status
+                  - customerMessage
+                  - leadProfile
+                  - resolutionNote
+                  - createdAt
+                  - updatedAt
+                additionalProperties: false
+        "400":
+          description: RFC 9457 Problem Details (400)
+          content:
+            application/problem+json:
+              schema: *a1
+        "401":
+          description: RFC 9457 Problem Details (401)
+          content:
+            application/problem+json:
+              schema: *a1
+        "403":
+          description: RFC 9457 Problem Details (403)
+          content:
+            application/problem+json:
+              schema: *a1
+        "404":
+          description: RFC 9457 Problem Details (404)
+          content:
+            application/problem+json:
+              schema: *a1
+        "409":
+          description: RFC 9457 Problem Details (409)
+          content:
+            application/problem+json:
+              schema: *a1
+        "415":
+          description: RFC 9457 Problem Details (415)
+          content:
+            application/problem+json:
+              schema: *a1
+        "429":
+          description: RFC 9457 Problem Details (429)
+          content:
+            application/problem+json:
+              schema: *a1
+        "500":
+          description: Internal Server Error (RFC 9457 Problem Details)
+          content:
+            application/problem+json:
+              schema: *a1
+        "503":
+          description: RFC 9457 Problem Details (503)
+          content:
+            application/problem+json:
+              schema: *a1
+  /api/v1/sessions:
+    get:
+      operationId: listSessions
+      summary: List bot sessions overlaid with takeover lock overrides
+      tags:
+        - Sessions
+      parameters:
+        - schema:
+            default: 50
+            type: integer
+            minimum: 1
+            maximum: 100
+          in: query
+          name: limit
+          required: false
+        - schema:
+            default: 0
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          in: query
+          name: offset
+          required: false
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        sessionKey:
+                          type: string
+                        displayPhoneMasked:
+                          type: string
+                        effectiveLockUntil:
+                          type:
+                            - string
+                            - "null"
+                        overrideKind:
+                          anyOf:
+                            - type: string
+                              enum:
+                                - EXTEND
+                                - RELEASE
+                            - type: "null"
+                        contextData:
+                          type: object
+                          properties:
+                            step:
+                              type: string
+                            selectedBrand:
+                              type: string
+                            lastIntent:
+                              type: string
+                          additionalProperties: false
+                        updatedAt:
+                          type: string
+                      required:
+                        - sessionKey
+                        - displayPhoneMasked
+                        - effectiveLockUntil
+                        - overrideKind
+                        - contextData
+                        - updatedAt
+                      additionalProperties: false
+                  total:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  limit:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  offset:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                required:
+                  - items
+                  - total
+                  - limit
+                  - offset
+                additionalProperties: false
+        "400":
+          description: RFC 9457 Problem Details (400)
+          content:
+            application/problem+json:
+              schema: *a1
+        "401":
+          description: RFC 9457 Problem Details (401)
+          content:
+            application/problem+json:
+              schema: *a1
+        "500":
+          description: Internal Server Error (RFC 9457 Problem Details)
+          content:
+            application/problem+json:
+              schema: *a1
+        "503":
+          description: RFC 9457 Problem Details (503)
+          content:
+            application/problem+json:
+              schema: *a1
+  /api/v1/sessions/{sessionKey}/takeover:
+    post:
+      operationId: updateSessionTakeover
+      summary: Extend a human takeover lock by 30m (GREATEST) or release it early
+      tags:
+        - Sessions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                  enum:
+                    - extend_30m
+                    - release
+              required:
+                - action
+      parameters:
+        - schema:
+            type: string
+            minLength: 1
+            maxLength: 512
+          in: path
+          name: sessionKey
+          required: true
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessionKey:
+                    type: string
+                  displayPhoneMasked:
+                    type: string
+                  effectiveLockUntil:
+                    type:
+                      - string
+                      - "null"
+                  overrideKind:
+                    anyOf:
+                      - type: string
+                        enum:
+                          - EXTEND
+                          - RELEASE
+                      - type: "null"
+                  contextData:
+                    type: object
+                    properties:
+                      step:
+                        type: string
+                      selectedBrand:
+                        type: string
+                      lastIntent:
+                        type: string
+                    additionalProperties: false
+                  updatedAt:
+                    type: string
+                required:
+                  - sessionKey
+                  - displayPhoneMasked
+                  - effectiveLockUntil
+                  - overrideKind
+                  - contextData
+                  - updatedAt
+                additionalProperties: false
+        "400":
+          description: RFC 9457 Problem Details (400)
+          content:
+            application/problem+json:
+              schema: *a1
+        "401":
+          description: RFC 9457 Problem Details (401)
+          content:
+            application/problem+json:
+              schema: *a1
+        "403":
+          description: RFC 9457 Problem Details (403)
+          content:
+            application/problem+json:
+              schema: *a1
+        "404":
+          description: RFC 9457 Problem Details (404)
+          content:
+            application/problem+json:
+              schema: *a1
+        "415":
+          description: RFC 9457 Problem Details (415)
+          content:
+            application/problem+json:
+              schema: *a1
+        "429":
+          description: RFC 9457 Problem Details (429)
+          content:
+            application/problem+json:
+              schema: *a1
+        "500":
+          description: Internal Server Error (RFC 9457 Problem Details)
+          content:
+            application/problem+json:
+              schema: *a1
+        "503":
+          description: RFC 9457 Problem Details (503)
+          content:
+            application/problem+json:
+              schema: *a1
+  /api/v1/failed-deliveries:
+    get:
+      operationId: listFailedDeliveries
+      summary: List failed deliveries overlaid with session resolution overrides
+      tags:
+        - Failed Deliveries
+      parameters:
+        - schema:
+            default: 50
+            type: integer
+            minimum: 1
+            maximum: 100
+          in: query
+          name: limit
+          required: false
+        - schema:
+            default: 0
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          in: query
+          name: offset
+          required: false
+        - schema:
+            type: string
+            enum:
+              - "true"
+              - "false"
+          in: query
+          name: resolved
+          required: false
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                          exclusiveMinimum: 0
+                          maximum: 9007199254740991
+                        channel:
+                          type: string
+                        errorCode:
+                          type: string
+                        resolved:
+                          type: boolean
+                        resolutionNote:
+                          type:
+                            - string
+                            - "null"
+                        payloadMeta:
+                          type: object
+                          properties:
+                            workflow:
+                              type: string
+                            nodeName:
+                              type: string
+                            retryCount:
+                              type: integer
+                              minimum: 0
+                              maximum: 9007199254740991
+                          additionalProperties: false
+                        createdAt:
+                          type: string
+                      required:
+                        - id
+                        - channel
+                        - errorCode
+                        - resolved
+                        - resolutionNote
+                        - payloadMeta
+                        - createdAt
+                      additionalProperties: false
+                  total:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  limit:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  offset:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                required:
+                  - items
+                  - total
+                  - limit
+                  - offset
+                additionalProperties: false
+        "400":
+          description: RFC 9457 Problem Details (400)
+          content:
+            application/problem+json:
+              schema: *a1
+        "401":
+          description: RFC 9457 Problem Details (401)
+          content:
+            application/problem+json:
+              schema: *a1
+        "500":
+          description: Internal Server Error (RFC 9457 Problem Details)
+          content:
+            application/problem+json:
+              schema: *a1
+        "503":
+          description: RFC 9457 Problem Details (503)
+          content:
+            application/problem+json:
+              schema: *a1
+  /api/v1/failed-deliveries/{id}:
+    patch:
+      operationId: resolveFailedDelivery
+      summary: Mark a failed delivery as resolved in the caller sandbox session
+      tags:
+        - Failed Deliveries
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                resolved:
+                  type: boolean
+                  enum:
+                    - true
+                resolutionNote:
+                  type: string
+                  maxLength: 500
+              required:
+                - resolved
+      parameters:
+        - schema:
+            type: string
+            pattern: ^[1-9]\d*$
+          in: path
+          name: id
+          required: true
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  channel:
+                    type: string
+                  errorCode:
+                    type: string
+                  resolved:
+                    type: boolean
+                  resolutionNote:
+                    type:
+                      - string
+                      - "null"
+                  payloadMeta:
+                    type: object
+                    properties:
+                      workflow:
+                        type: string
+                      nodeName:
+                        type: string
+                      retryCount:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                    additionalProperties: false
+                  createdAt:
+                    type: string
+                required:
+                  - id
+                  - channel
+                  - errorCode
+                  - resolved
+                  - resolutionNote
+                  - payloadMeta
+                  - createdAt
+                additionalProperties: false
+        "400":
+          description: RFC 9457 Problem Details (400)
+          content:
+            application/problem+json:
+              schema: *a1
+        "401":
+          description: RFC 9457 Problem Details (401)
+          content:
+            application/problem+json:
+              schema: *a1
+        "403":
+          description: RFC 9457 Problem Details (403)
+          content:
+            application/problem+json:
+              schema: *a1
+        "404":
+          description: RFC 9457 Problem Details (404)
+          content:
+            application/problem+json:
+              schema: *a1
+        "409":
+          description: RFC 9457 Problem Details (409)
+          content:
+            application/problem+json:
+              schema: *a1
+        "415":
+          description: RFC 9457 Problem Details (415)
+          content:
+            application/problem+json:
+              schema: *a1
+        "429":
+          description: RFC 9457 Problem Details (429)
+          content:
+            application/problem+json:
+              schema: *a1
+        "500":
+          description: Internal Server Error (RFC 9457 Problem Details)
+          content:
+            application/problem+json:
+              schema: *a1
+        "503":
+          description: RFC 9457 Problem Details (503)
+          content:
+            application/problem+json:
+              schema: *a1
+  /api/v1/agencies:
+    get:
+      operationId: listAgencies
+      summary: Search courier agencies with accent-insensitive matching and SQL
+        Haversine
+      tags:
+        - Agencies
+      parameters:
+        - schema:
+            default: 50
+            type: integer
+            minimum: 1
+            maximum: 100
+          in: query
+          name: limit
+          required: false
+        - schema:
+            default: 0
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          in: query
+          name: offset
+          required: false
+        - schema:
+            type: string
+            maxLength: 120
+          in: query
+          name: q
+          required: false
+        - schema:
+            type: string
+            enum:
+              - shalom
+              - olva
+          in: query
+          name: brand
+          required: false
+        - schema:
+            type: number
+            minimum: -90
+            maximum: 90
+          in: query
+          name: lat
+          required: false
+        - schema:
+            type: number
+            minimum: -180
+            maximum: 180
+          in: query
+          name: lng
+          required: false
+        - schema:
+            type: string
+            enum:
+              - "true"
+              - "false"
+          in: query
+          name: missingCoords
+          required: false
+        - schema:
+            type: string
+            enum:
+              - "true"
+              - "false"
+          in: query
+          name: needsReview
+          required: false
+        - schema:
+            type: string
+            enum:
+              - "true"
+              - "false"
+          in: query
+          name: includeInactive
+          required: false
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                          exclusiveMinimum: 0
+                          maximum: 9007199254740991
+                        brand:
+                          type: string
+                        externalCode:
+                          type:
+                            - string
+                            - "null"
+                        name:
+                          type: string
+                        department:
+                          type: string
+                        province:
+                          type: string
+                        district:
+                          type: string
+                        address:
+                          type: string
+                        reference:
+                          type: string
+                        lat:
+                          type:
+                            - number
+                            - "null"
+                        lng:
+                          type:
+                            - number
+                            - "null"
+                        active:
+                          type: boolean
+                        needsReview:
+                          type: boolean
+                        distanceKm:
+                          type:
+                            - number
+                            - "null"
+                      required:
+                        - id
+                        - brand
+                        - externalCode
+                        - name
+                        - department
+                        - province
+                        - district
+                        - address
+                        - reference
+                        - lat
+                        - lng
+                        - active
+                        - needsReview
+                        - distanceKm
+                      additionalProperties: false
+                  total:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  limit:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  offset:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                required:
+                  - items
+                  - total
+                  - limit
+                  - offset
+                additionalProperties: false
+        "400":
+          description: RFC 9457 Problem Details (400)
+          content:
+            application/problem+json:
+              schema: *a1
+        "401":
+          description: RFC 9457 Problem Details (401)
+          content:
+            application/problem+json:
+              schema: *a1
+        "500":
+          description: Internal Server Error (RFC 9457 Problem Details)
+          content:
+            application/problem+json:
+              schema: *a1
+        "503":
+          description: RFC 9457 Problem Details (503)
+          content:
+            application/problem+json:
+              schema: *a1
+  /api/v1/agency-sync-runs:
+    get:
+      operationId: listAgencySyncRuns
+      summary: List historical agency sync runs including aborted circuit-breaker diffs
+      tags:
+        - Agencies
+      parameters:
+        - schema:
+            default: 50
+            type: integer
+            minimum: 1
+            maximum: 100
+          in: query
+          name: limit
+          required: false
+        - schema:
+            default: 0
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          in: query
+          name: offset
+          required: false
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                          exclusiveMinimum: 0
+                          maximum: 9007199254740991
+                        status:
+                          type: string
+                        startedAt:
+                          type: string
+                        finishedAt:
+                          type:
+                            - string
+                            - "null"
+                        diffSummary:
+                          type: object
+                          properties:
+                            fetchedCount:
+                              type: integer
+                              minimum: 0
+                              maximum: 9007199254740991
+                            addedCount:
+                              type: integer
+                              minimum: 0
+                              maximum: 9007199254740991
+                            updatedCount:
+                              type: integer
+                              minimum: 0
+                              maximum: 9007199254740991
+                            missingStreakCount:
+                              type: integer
+                              minimum: 0
+                              maximum: 9007199254740991
+                            abortReason:
+                              type: string
+                          additionalProperties: false
+                      required:
+                        - id
+                        - status
+                        - startedAt
+                        - finishedAt
+                        - diffSummary
+                      additionalProperties: false
+                  total:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  limit:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  offset:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                required:
+                  - items
+                  - total
+                  - limit
+                  - offset
+                additionalProperties: false
+        "400":
+          description: RFC 9457 Problem Details (400)
+          content:
+            application/problem+json:
+              schema: *a1
+        "401":
+          description: RFC 9457 Problem Details (401)
+          content:
+            application/problem+json:
+              schema: *a1
+        "500":
+          description: Internal Server Error (RFC 9457 Problem Details)
+          content:
+            application/problem+json:
+              schema: *a1
+        "503":
+          description: RFC 9457 Problem Details (503)
+          content:
+            application/problem+json:
+              schema: *a1
+  /api/v1/audit-log:
+    get:
+      operationId: listAuditLog
+      summary: List caller-scoped append-only audit log entries
+      tags:
+        - Audit Log
+      parameters:
+        - schema:
+            default: 50
+            type: integer
+            minimum: 1
+            maximum: 100
+          in: query
+          name: limit
+          required: false
+        - schema:
+            default: 0
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          in: query
+          name: offset
+          required: false
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                          exclusiveMinimum: 0
+                          maximum: 9007199254740991
+                        requestId:
+                          type: string
+                        action:
+                          type: string
+                          enum:
+                            - ESCALATION_TRIAGED
+                            - TAKEOVER_EXTENDED
+                            - TAKEOVER_RELEASED
+                            - DELIVERY_RESOLVED
+                            - PAYMENT_VERIFIED
+                            - PAYMENT_REJECTED_FRAUD
+                        entityType:
+                          type: string
+                          enum:
+                            - escalation
+                            - session
+                            - failed_delivery
+                            - payment_review
+                        entityId:
+                          type: string
+                        beforeState:
+                          anyOf:
+                            - type: object
+                              properties:
+                                status:
+                                  type: string
+                                resolved:
+                                  type: boolean
+                                effectiveLockUntil:
+                                  type:
+                                    - string
+                                    - "null"
+                                overrideKind:
+                                  anyOf:
+                                    - type: string
+                                      enum:
+                                        - EXTEND
+                                        - RELEASE
+                                    - type: "null"
+                                resolutionNote:
+                                  type:
+                                    - string
+                                    - "null"
+                                rejectionReason:
+                                  type:
+                                    - string
+                                    - "null"
+                                version:
+                                  type: integer
+                                  exclusiveMinimum: 0
+                                  maximum: 9007199254740991
+                              additionalProperties: false
+                            - type: "null"
+                        afterState:
+                          anyOf:
+                            - type: object
+                              properties:
+                                status:
+                                  type: string
+                                resolved:
+                                  type: boolean
+                                effectiveLockUntil:
+                                  type:
+                                    - string
+                                    - "null"
+                                overrideKind:
+                                  anyOf:
+                                    - type: string
+                                      enum:
+                                        - EXTEND
+                                        - RELEASE
+                                    - type: "null"
+                                resolutionNote:
+                                  type:
+                                    - string
+                                    - "null"
+                                rejectionReason:
+                                  type:
+                                    - string
+                                    - "null"
+                                version:
+                                  type: integer
+                                  exclusiveMinimum: 0
+                                  maximum: 9007199254740991
+                              additionalProperties: false
+                            - type: "null"
+                        createdAt:
+                          type: string
+                      required:
+                        - id
+                        - requestId
+                        - action
+                        - entityType
+                        - entityId
+                        - beforeState
+                        - afterState
+                        - createdAt
+                      additionalProperties: false
+                  total:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  limit:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  offset:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                required:
+                  - items
+                  - total
+                  - limit
+                  - offset
+                additionalProperties: false
+        "400":
+          description: RFC 9457 Problem Details (400)
+          content:
+            application/problem+json:
+              schema: *a1
+        "401":
+          description: RFC 9457 Problem Details (401)
+          content:
+            application/problem+json:
+              schema: *a1
+        "500":
+          description: Internal Server Error (RFC 9457 Problem Details)
+          content:
+            application/problem+json:
+              schema: *a1
+        "503":
+          description: RFC 9457 Problem Details (503)
+          content:
+            application/problem+json:
+              schema: *a1
+  /api/v1/payment-reviews:
+    get:
+      operationId: listPaymentReviews
+      summary: List synthetic Yape/Plin payment review fixtures (P1 feature flag gated)
+      tags:
+        - Payment Reviews
+      parameters:
+        - schema:
+            default: 50
+            type: integer
+            minimum: 1
+            maximum: 100
+          in: query
+          name: limit
+          required: false
+        - schema:
+            default: 0
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          in: query
+          name: offset
+          required: false
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                          exclusiveMinimum: 0
+                          maximum: 9007199254740991
+                        orderId:
+                          type: integer
+                          exclusiveMinimum: 0
+                          maximum: 9007199254740991
+                        provider:
+                          type: string
+                          enum:
+                            - yape
+                            - plin
+                        amountPen:
+                          type: string
+                        operationCode:
+                          type: string
+                        fixtureSvgKey:
+                          type: string
+                        status:
+                          type: string
+                          enum:
+                            - PENDING_REVIEW
+                            - VERIFIED
+                            - REJECTED_FRAUD
+                        rejectionReason:
+                          type:
+                            - string
+                            - "null"
+                        version:
+                          type: integer
+                          exclusiveMinimum: 0
+                          maximum: 9007199254740991
+                        updatedAt:
+                          type: string
+                      required:
+                        - id
+                        - orderId
+                        - provider
+                        - amountPen
+                        - operationCode
+                        - fixtureSvgKey
+                        - status
+                        - rejectionReason
+                        - version
+                        - updatedAt
+                      additionalProperties: false
+                  total:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  limit:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  offset:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                required:
+                  - items
+                  - total
+                  - limit
+                  - offset
+                additionalProperties: false
+        "400":
+          description: RFC 9457 Problem Details (400)
+          content:
+            application/problem+json:
+              schema: *a1
+        "401":
+          description: RFC 9457 Problem Details (401)
+          content:
+            application/problem+json:
+              schema: *a1
+        "404":
+          description: RFC 9457 Problem Details (404)
+          content:
+            application/problem+json:
+              schema: *a1
+        "500":
+          description: Internal Server Error (RFC 9457 Problem Details)
+          content:
+            application/problem+json:
+              schema: *a1
+        "503":
+          description: RFC 9457 Problem Details (503)
+          content:
+            application/problem+json:
+              schema: *a1
+  /api/v1/payment-reviews/{id}:
+    patch:
+      operationId: reviewPayment
+      summary: Verify or reject a synthetic payment receipt with CAS version protection
+      tags:
+        - Payment Reviews
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - VERIFIED
+                    - REJECTED_FRAUD
+                expectedVersion:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+                rejectionReason:
+                  type: string
+                  maxLength: 500
+              required:
+                - status
+                - expectedVersion
+      parameters:
+        - schema:
+            type: string
+            pattern: ^[1-9]\d*$
+          in: path
+          name: id
+          required: true
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  orderId:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  provider:
+                    type: string
+                    enum:
+                      - yape
+                      - plin
+                  amountPen:
+                    type: string
+                  operationCode:
+                    type: string
+                  fixtureSvgKey:
+                    type: string
+                  status:
+                    type: string
+                    enum:
+                      - PENDING_REVIEW
+                      - VERIFIED
+                      - REJECTED_FRAUD
+                  rejectionReason:
+                    type:
+                      - string
+                      - "null"
+                  version:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  updatedAt:
+                    type: string
+                required:
+                  - id
+                  - orderId
+                  - provider
+                  - amountPen
+                  - operationCode
+                  - fixtureSvgKey
+                  - status
+                  - rejectionReason
+                  - version
+                  - updatedAt
+                additionalProperties: false
+        "400":
+          description: RFC 9457 Problem Details (400)
+          content:
+            application/problem+json:
+              schema: *a1
+        "401":
+          description: RFC 9457 Problem Details (401)
+          content:
+            application/problem+json:
+              schema: *a1
+        "403":
+          description: RFC 9457 Problem Details (403)
+          content:
+            application/problem+json:
+              schema: *a1
+        "404":
+          description: RFC 9457 Problem Details (404)
+          content:
+            application/problem+json:
+              schema: *a1
+        "409":
+          description: RFC 9457 Problem Details (409)
+          content:
+            application/problem+json:
+              schema: *a1
+        "415":
+          description: RFC 9457 Problem Details (415)
+          content:
+            application/problem+json:
+              schema: *a1
+        "429":
+          description: RFC 9457 Problem Details (429)
+          content:
+            application/problem+json:
+              schema: *a1
+        "500":
+          description: Internal Server Error (RFC 9457 Problem Details)
+          content:
+            application/problem+json:
+              schema: *a1
+        "503":
+          description: RFC 9457 Problem Details (503)
+          content:
+            application/problem+json:
+              schema: *a1
+servers:
+  - url: https://refergo-ops-api.refer-pc.dev
+    description: Production API
+  - url: http://localhost:3000
+    description: Local development API
+security:
+  - demoSessionCookie: []
+tags:
+  - name: Health
+    description: Liveness and readiness probes
+  - name: Sandbox
+    description: Isolated demo session lifecycle
+  - name: Overview
+    description: Operational KPI summary
+  - name: Orders
+    description: Synthetic shipping orders
+  - name: Escalations
+    description: AI advisor escalation triage
+  - name: Sessions
+    description: Human takeover locks
+  - name: Failed Deliveries
+    description: Delivery and LLM error audit
+  - name: Agencies
+    description: Shalom/Olva courier branches and sync audits
+  - name: Audit Log
+    description: Caller-scoped mutation audit trail
+  - name: Payment Reviews
+    description: Synthetic Yape/Plin receipt verification (P1)
