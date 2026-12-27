@@ -7,7 +7,7 @@
 
 services:
   p1-api:
-    image: "ghcr.io/${GHCR_OWNER:?GHCR_OWNER required}/refergo-control-plane:${IMAGE_TAG:?IMAGE_TAG required}"
+    image: "ghcr.io/${GHCR_OWNER:?GHCR_OWNER required}/refergo-control-plane:${IMAGE_TAG:-latest}"
     stop_grace_period: 15s
     environment:
       NODE_ENV: production
@@ -79,6 +79,7 @@ services:
         - "traefik.http.routers.p1-api.rule=Host(`refergo-ops-api.refer-pc.dev`)"
         - "traefik.http.routers.p1-api.entrypoints=websecure"
         - "traefik.http.routers.p1-api.tls=true"
+        - "traefik.http.routers.p1-api.tls.certresolver="
         - "traefik.http.routers.p1-api.tls.options=cloudflare-aop@file"
         - "traefik.http.services.p1-api.loadbalancer.server.port=3000"
 
