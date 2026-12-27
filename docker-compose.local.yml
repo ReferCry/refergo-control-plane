@@ -1,0 +1,110 @@
+services:
+  p1-postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-refergo_control_plane}"
+      POSTGRES_USER: "${POSTGRES_USER:-postgres}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-postgres}"
+      TZ: "UTC"
+    ports:
+      - "127.0.0.1:${POSTGRES_LOCAL_PORT:-5432}:5432"
+    volumes:
+      - p1_local_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_DB:-refergo_control_plane}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  p1-db-baseline:
+    image: postgres:17-alpine
+    depends_on:
+      p1-postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_MIGRATION_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@p1-postgres:5432/${POSTGRES_DB:-refergo_control_plane}"
+      P1_APP_PASSWORD: "${P1_APP_PASSWORD:-p1_app_dev_password}"
+      P1_BACKUP_PASSWORD: "${P1_BACKUP_PASSWORD:-p1_backup_dev_password}"
+    volumes:
+      - ./sql:/sql:ro
+    working_dir: /
+    entrypoint: ["/bin/sh", "-eu", "-c"]
+    command:
+      - |
+        apk add --no-cache bash >/dev/null 2>&1 || true
+        if command -v bash >/dev/null 2>&1; then
+          bash /sql/00-load-refergo-baseline.sh
+        else
+          sh /sql/00-load-refergo-baseline.sh
+        fi
+        psql "$DATABASE_MIGRATION_URL" \
+          -v ON_ERROR_STOP=1 \
+          -v app_password="$P1_APP_PASSWORD" \
+          -v backup_password="$P1_BACKUP_PASSWORD" \
+          -f /sql/01-init-p1-app-role.sql
+    restart: "no"
+
+  p1-db-migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      p1-db-baseline:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: development
+      DATABASE_MIGRATION_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@p1-postgres:5432/${POSTGRES_DB:-refergo_control_plane}"
+    command: ["node", "dist/db/migrate.js"]
+    restart: "no"
+
+  p1-db-grants:
+    image: postgres:17-alpine
+    depends_on:
+      p1-db-migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_MIGRATION_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@p1-postgres:5432/${POSTGRES_DB:-refergo_control_plane}"
+    volumes:
+      - ./sql:/sql:ro
+    entrypoint: ["/bin/sh", "-eu", "-c"]
+    command:
+      - |
+        psql "$DATABASE_MIGRATION_URL" \
+          -v ON_ERROR_STOP=1 \
+          -f /sql/02-grant-p1-app-ops.sql
+    restart: "no"
+
+  p1-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      p1-db-grants:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      NODE_ENV: development
+      PORT: "3000"
+      HOST: "0.0.0.0"
+      COOKIE_MODE: local_dev
+      CORS_ORIGIN: "http://localhost:5173"
+      DATABASE_URL: "postgresql://p1_app:${P1_APP_PASSWORD:-p1_app_dev_password}@p1-postgres:5432/${POSTGRES_DB:-refergo_control_plane}"
+      DEMO_COOKIE_SECRET: "${DEMO_COOKIE_SECRET:-0000000000000000000000000000000000000000000000000000000000000001}"
+      DEMO_COOKIE_SECRET_PREVIOUS: "${DEMO_COOKIE_SECRET_PREVIOUS:-}"
+      IP_HASH_SECRET: "${IP_HASH_SECRET:-0000000000000000000000000000000000000000000000000000000000000002}"
+      SESSION_KEY_SECRET: "${SESSION_KEY_SECRET:-0000000000000000000000000000000000000000000000000000000000000003}"
+      SESSION_KEY_SECRET_PREVIOUS: "${SESSION_KEY_SECRET_PREVIOUS:-}"
+      TRUST_CLOUDFLARE_HEADERS: "false"
+      TRUSTED_PROXY_CIDRS: "${TRUSTED_PROXY_CIDRS:-127.0.0.1/32}"
+      ENABLE_PAYMENT_REVIEWS: "${ENABLE_PAYMENT_REVIEWS:-false}"
+      MAX_DELTAS_PER_SESSION: "${MAX_DELTAS_PER_SESSION:-200}"
+      MAX_AUDIT_LOG_PER_SESSION: "${MAX_AUDIT_LOG_PER_SESSION:-500}"
+      GLOBAL_MAX_ACTIVE_SESSIONS: "${GLOBAL_MAX_ACTIVE_SESSIONS:-2000}"
+      RATE_LIMIT_MUTATIONS_PER_MIN: "${RATE_LIMIT_MUTATIONS_PER_MIN:-60}"
+      SESSION_TTL_MINUTES: "${SESSION_TTL_MINUTES:-45}"
+      IP_SESSIONS_PER_HOUR: "${IP_SESSIONS_PER_HOUR:-20}"
+
+volumes:
+  p1_local_pgdata:

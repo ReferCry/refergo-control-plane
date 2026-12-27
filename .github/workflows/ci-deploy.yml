@@ -1,0 +1,214 @@
+name: CI & Deploy
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  PNPM_VERSION: "9.15.9"
+  NODE_VERSION: "22"
+
+jobs:
+  ci:
+    name: Verify, Test & E2E
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: refergo_control_plane
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          TZ: UTC
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d refergo_control_plane"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_MIGRATION_URL: "postgresql://postgres:postgres@localhost:5432/refergo_control_plane"
+      TEST_DATABASE_MIGRATION_URL: "postgresql://postgres:postgres@localhost:5432/refergo_control_plane"
+      TEST_DATABASE_URL: "postgresql://p1_app:p1_app_ci_password@localhost:5432/refergo_control_plane"
+      DATABASE_URL: "postgresql://p1_app:p1_app_ci_password@localhost:5432/refergo_control_plane"
+      DEMO_COOKIE_SECRET: "1111111111111111111111111111111111111111111111111111111111111111"
+      IP_HASH_SECRET: "2222222222222222222222222222222222222222222222222222222222222222"
+      SESSION_KEY_SECRET: "3333333333333333333333333333333333333333333333333333333333333333"
+      COOKIE_MODE: "local_dev"
+      NODE_ENV: "test"
+      CORS_ORIGIN: "http://localhost:4173"
+      TRUST_CLOUDFLARE_HEADERS: "false"
+      TRUSTED_PROXY_CIDRS: "127.0.0.1/32"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Step (1): Secret and PII denylist scan
+      - name: Run PII denylist scan
+        run: ./scripts/check-pii-denylist.sh
+
+      # Step (2): Load ReferGo baseline SQL -> init p1_app/p1_backup -> Drizzle migrate -> grant refergo_ops
+      - name: Bootstrap PostgreSQL 17 baseline and roles
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+          ./sql/00-load-refergo-baseline.sh
+          psql "$DATABASE_MIGRATION_URL" \
+            -v ON_ERROR_STOP=1 \
+            -v app_password=p1_app_ci_password \
+            -v backup_password=p1_backup_ci_password \
+            -f ./sql/01-init-p1-app-role.sql
+          pnpm --filter @refergo/api exec tsx src/db/migrate.ts
+          psql "$DATABASE_MIGRATION_URL" \
+            -v ON_ERROR_STOP=1 \
+            -f ./sql/02-grant-p1-app-ops.sql
+
+      - name: Verify musl Spanish LOWER() behavior on postgres:17-alpine
+        run: |
+          RESULT="$(psql "$DATABASE_MIGRATION_URL" -Atqc "SELECT LOWER('ÁÉÍÓÚÜÑ') = 'áéíóúüñ';")"
+          echo "postgres:17-alpine LOWER('ÁÉÍÓÚÜÑ') = 'áéíóúüñ' -> ${RESULT}"
+          test "${RESULT}" = "t"
+
+      # Step (3): Typecheck, lint, Vitest integration coverage, OpenAPI lint & drift check
+      - name: Typecheck
+        run: pnpm -r typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Run API integration tests with coverage
+        run: pnpm --filter @refergo/api test:coverage
+
+      - name: Lint OpenAPI 3.1 spec and verify clean drift diff
+        run: |
+          pnpm openapi:check
+          pnpm --filter @refergo/api exec redocly lint ../../openapi.yaml
+          git diff --exit-code ./openapi.yaml ./apps/web/src/api/schema.d.ts
+
+      # Step (4): Playwright E2E smoke tests against real p1-api + Postgres 17 + built SPA
+      - name: Build API and SPA for E2E
+        env:
+          VITE_API_BASE_URL: "http://localhost:3000"
+        run: pnpm -r build
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @refergo/web exec playwright install --with-deps chromium
+
+      - name: Run Playwright E2E smoke tests
+        env:
+          VITE_API_BASE_URL: "http://localhost:3000"
+          ENABLE_PAYMENT_REVIEWS: "false"
+        run: pnpm --filter @refergo/web test:e2e
+
+  deploy:
+    name: Build Image, Migrate In-Network & Deploy
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Lowercase repository name for GHCR
+        id: repo
+        run: echo "image=ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Step (5a): Build and push SHA-tagged container image
+      - name: Build and push GHCR image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.repo.outputs.image }}:${{ github.sha }}
+            ${{ steps.repo.outputs.image }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Step (5b): Run out-of-band Drizzle migrations in-network via VPS SSH
+      - name: Run in-network Drizzle migration via VPS SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          P1_NET_NAME: ${{ secrets.P1_NET_NAME }}
+          P1_MIGRATION_ENV_FILE: ${{ secrets.P1_MIGRATION_ENV_FILE }}
+          IMAGE_REF: "${{ steps.repo.outputs.image }}:${{ github.sha }}"
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "${VPS_SSH_KEY}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${VPS_HOST}" >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "${VPS_USER}@${VPS_HOST}" \
+            "docker pull '${IMAGE_REF}' && docker run --rm --network '${P1_NET_NAME}' --env-file '${P1_MIGRATION_ENV_FILE}' '${IMAGE_REF}' node dist/db/migrate.js"
+          rm -f ~/.ssh/deploy_key
+
+      # Step (5c): Clean production Vite rebuild + sanity check + Cloudflare Workers Static Assets deploy
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build production SPA and reject localhost URLs
+        env:
+          VITE_API_BASE_URL: "https://refergo-ops-api.refer-pc.dev"
+        run: |
+          rm -rf apps/web/dist
+          pnpm --filter @refergo/web build
+          ! grep -rnE 'localhost|127\.0\.0\.1' apps/web/dist
+
+      - name: Deploy SPA to Cloudflare Workers Static Assets
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec wrangler deploy
+
+      # Step (5d): Trigger Dokploy Swarm rolling update
+      - name: Trigger Dokploy deploy webhook
+        env:
+          DOKPLOY_DEPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_DEPLOY_WEBHOOK_URL }}
+        run: curl -fsS -X POST "${DOKPLOY_DEPLOY_WEBHOOK_URL}"

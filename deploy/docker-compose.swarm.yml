@@ -1,0 +1,150 @@
+# Production Docker Swarm stack for Dokploy.
+# - Traefik remains in default Swarm ingress mode for Dokploy compatibility.
+# - Origin protection uses Cloudflare Origin CA (or DNS-01) + Authenticated Origin Pulls (mTLS)
+#   defined in Traefik dynamic file options (`cloudflare-aop@file`) under Cloudflare Full (strict).
+# - Out-of-band Drizzle migrations run in-network via SSH one-shot container before rolling updates.
+# - Zero host ports are published; p1-postgres attaches exclusively to internal p1_net.
+
+services:
+  p1-api:
+    image: "ghcr.io/${GHCR_OWNER:?GHCR_OWNER required}/refergo-control-plane:${IMAGE_TAG:?IMAGE_TAG required}"
+    stop_grace_period: 15s
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOST: "0.0.0.0"
+      NODE_OPTIONS: "--max-old-space-size=128"
+      MALLOC_ARENA_MAX: "2"
+      COOKIE_MODE: host_secure
+      CORS_ORIGIN: "${CORS_ORIGIN:-https://refergo-ops.refer-pc.dev}"
+      DATABASE_URL: "${DATABASE_URL:?DATABASE_URL required}"
+      TRUSTED_PROXY_CIDRS: "${TRUSTED_PROXY_CIDRS:?TRUSTED_PROXY_CIDRS required}"
+      TRUST_CLOUDFLARE_HEADERS: "${TRUST_CLOUDFLARE_HEADERS:-true}"
+      DEMO_COOKIE_SECRET: "${DEMO_COOKIE_SECRET:?DEMO_COOKIE_SECRET required}"
+      DEMO_COOKIE_SECRET_PREVIOUS: "${DEMO_COOKIE_SECRET_PREVIOUS:-}"
+      IP_HASH_SECRET: "${IP_HASH_SECRET:?IP_HASH_SECRET required}"
+      SESSION_KEY_SECRET: "${SESSION_KEY_SECRET:?SESSION_KEY_SECRET required}"
+      SESSION_KEY_SECRET_PREVIOUS: "${SESSION_KEY_SECRET_PREVIOUS:-}"
+      ENABLE_PAYMENT_REVIEWS: "${ENABLE_PAYMENT_REVIEWS:-false}"
+      MAX_DELTAS_PER_SESSION: "${MAX_DELTAS_PER_SESSION:-200}"
+      MAX_AUDIT_LOG_PER_SESSION: "${MAX_AUDIT_LOG_PER_SESSION:-500}"
+      GLOBAL_MAX_ACTIVE_SESSIONS: "${GLOBAL_MAX_ACTIVE_SESSIONS:-2000}"
+      RATE_LIMIT_MUTATIONS_PER_MIN: "${RATE_LIMIT_MUTATIONS_PER_MIN:-60}"
+      SESSION_TTL_MINUTES: "${SESSION_TTL_MINUTES:-45}"
+      IP_SESSIONS_PER_HOUR: "${IP_SESSIONS_PER_HOUR:-20}"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/healthz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - dokploy-network
+      - p1_net
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 5
+        window: 120s
+      update_config:
+        parallelism: 1
+        delay: 5s
+        order: stop-first
+        failure_action: rollback
+      rollback_config:
+        parallelism: 1
+        order: stop-first
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 256M
+        reservations:
+          memory: 96M
+      labels:
+        - "traefik.enable=true"
+        - "traefik.docker.network=dokploy-network"
+        - "traefik.http.routers.p1-api.rule=Host(`refergo-ops-api.refer-pc.dev`)"
+        - "traefik.http.routers.p1-api.entrypoints=websecure"
+        - "traefik.http.routers.p1-api.tls=true"
+        - "traefik.http.routers.p1-api.tls.options=cloudflare-aop@file"
+        - "traefik.http.services.p1-api.loadbalancer.server.port=3000"
+
+  p1-postgres:
+    image: postgres:17-alpine
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - max_connections=15
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=16MB
+      - -c
+      - effective_cache_size=192MB
+      - -c
+      - wal_buffers=4MB
+      - -c
+      - autovacuum_max_workers=1
+      - -c
+      - max_parallel_workers=0
+      - -c
+      - max_parallel_workers_per_gather=0
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-refergo_control_plane}"
+      POSTGRES_USER: "${POSTGRES_USER:-postgres}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}"
+      TZ: "UTC"
+    volumes:
+      - p1_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_DB:-refergo_control_plane}"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - p1_net
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 5
+        window: 120s
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 384M
+        reservations:
+          memory: 128M
+
+networks:
+  dokploy-network:
+    external: true
+  p1_net:
+    driver: overlay
+    internal: true
+    attachable: true
+
+volumes:
+  p1_pgdata:
