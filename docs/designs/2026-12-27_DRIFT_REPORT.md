@@ -1,0 +1,4 @@
+## refergo-control-plane.md
+
+*   **Redocly v2 rule name & explicit `--config` flag (`redocly.yaml`, `package.json`, `.github/workflows/ci-deploy.yml`):** Item 1 lists `rules: { spec: error, no-unused-components: error }` and `redocly lint ../../openapi.yaml` without `--config`. Because `@redocly/cli ~2.99.0` (v2) renamed `spec` to `struct` and executes from `apps/api`, the implementation uses `struct: error` in `./redocly.yaml` and passes `--config ../../redocly.yaml` in `package.json` (`openapi:check`) and `.github/workflows/ci-deploy.yml`.
+*   **Extracted internal helper modules (`apps/api/src/http/reaper.ts`, `apps/api/src/modules/payment-reviews/payment-reviews.fixtures.ts`, `apps/api/src/modules/shared/schemas.ts`):** Behavior matches Items 7–8 verbatim, with reusable reaper, payment-review fixture seeding, and shared Zod pagination/ID helpers factored into three extra modules not individually enumerated in Target Files.
