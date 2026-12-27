@@ -1,0 +1,32 @@
+{
+  "name": "@refergo/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "sh -c 'if find src e2e \\( -name \"*.ts\" -o -name \"*.tsx\" \\) 2>/dev/null | grep -q .; then tsc -p tsconfig.json --noEmit; else echo \"Skipping @refergo/web typecheck: no TypeScript sources yet\"; fi'",
+    "openapi:gen": "openapi-typescript ../../openapi.yaml -o src/api/schema.d.ts",
+    "test:e2e": "playwright test",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "openapi-fetch": "~0.17.0",
+    "react": "~19.3.1",
+    "react-dom": "~19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "~1.66.1",
+    "@tailwindcss/vite": "~4.3.5",
+    "@types/react": "~19.3.4",
+    "@types/react-dom": "~19.3.0",
+    "@vitejs/plugin-react": "~6.4.0",
+    "openapi-typescript": "~7.13.0",
+    "tailwindcss": "~4.3.5",
+    "typescript": "~5.9.3",
+    "vite": "~8.4.6",
+    "wrangler": "~4.177.0"
+  }
+}

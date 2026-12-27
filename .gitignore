@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*-Private.md
+*Private*.md
+playwright-report/
+test-results/
+.wrangler/
+*.tsbuildinfo
+*.log
+.DS_Store

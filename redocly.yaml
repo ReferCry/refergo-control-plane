@@ -1,0 +1,6 @@
+extends:
+  - minimal
+
+rules:
+  spec: error
+  no-unused-components: error
