@@ -105,7 +105,7 @@ jobs:
       - name: Lint OpenAPI 3.1 spec and verify clean drift diff
         run: |
           pnpm openapi:check
-          pnpm --filter @refergo/api exec redocly lint ../../openapi.yaml
+          pnpm --filter @refergo/api exec redocly lint --config ../../redocly.yaml ../../openapi.yaml
           git diff --exit-code ./openapi.yaml ./apps/web/src/api/schema.d.ts
 
       # Step (4): Playwright E2E smoke tests against real p1-api + Postgres 17 + built SPA

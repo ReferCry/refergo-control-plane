@@ -2,5 +2,5 @@ extends:
   - minimal
 
 rules:
-  spec: error
+  struct: error
   no-unused-components: error

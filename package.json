@@ -14,7 +14,7 @@
     "test:coverage": "pnpm --filter @refergo/api test:coverage",
     "test:e2e": "pnpm --filter @refergo/web test:e2e",
     "openapi:emit": "pnpm --filter @refergo/api openapi:emit && pnpm --filter @refergo/web openapi:gen",
-    "openapi:check": "pnpm openapi:emit && pnpm --filter @refergo/api exec redocly lint ../../openapi.yaml && git diff --exit-code ./openapi.yaml ./apps/web/src/api/schema.d.ts"
+    "openapi:check": "pnpm openapi:emit && pnpm --filter @refergo/api exec redocly lint --config ../../redocly.yaml ../../openapi.yaml && git diff --exit-code ./openapi.yaml ./apps/web/src/api/schema.d.ts"
   },
   "devDependencies": {
     "@eslint/js": "~10.0.1",
