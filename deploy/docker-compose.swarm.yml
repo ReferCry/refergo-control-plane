@@ -7,8 +7,10 @@
 
 services:
   p1-api:
-    image: "ghcr.io/${GHCR_OWNER:?GHCR_OWNER required}/refergo-control-plane:${IMAGE_TAG:-latest}"
+    image: "ghcr.io/${GHCR_OWNER:-refercry}/refergo-control-plane:${IMAGE_TAG:-latest}"
     stop_grace_period: 15s
+    env_file:
+      - .env
     environment:
       NODE_ENV: production
       PORT: "3000"
@@ -16,22 +18,13 @@ services:
       NODE_OPTIONS: "--max-old-space-size=128"
       MALLOC_ARENA_MAX: "2"
       COOKIE_MODE: host_secure
-      CORS_ORIGIN: "${CORS_ORIGIN:-https://refergo-ops.refer-pc.dev}"
-      DATABASE_URL: "${DATABASE_URL:?DATABASE_URL required}"
-      TRUSTED_PROXY_CIDRS: "${TRUSTED_PROXY_CIDRS:?TRUSTED_PROXY_CIDRS required}"
-      TRUST_CLOUDFLARE_HEADERS: "${TRUST_CLOUDFLARE_HEADERS:-true}"
-      DEMO_COOKIE_SECRET: "${DEMO_COOKIE_SECRET:?DEMO_COOKIE_SECRET required}"
-      DEMO_COOKIE_SECRET_PREVIOUS: "${DEMO_COOKIE_SECRET_PREVIOUS:-}"
-      IP_HASH_SECRET: "${IP_HASH_SECRET:?IP_HASH_SECRET required}"
-      SESSION_KEY_SECRET: "${SESSION_KEY_SECRET:?SESSION_KEY_SECRET required}"
-      SESSION_KEY_SECRET_PREVIOUS: "${SESSION_KEY_SECRET_PREVIOUS:-}"
-      ENABLE_PAYMENT_REVIEWS: "${ENABLE_PAYMENT_REVIEWS:-false}"
-      MAX_DELTAS_PER_SESSION: "${MAX_DELTAS_PER_SESSION:-200}"
-      MAX_AUDIT_LOG_PER_SESSION: "${MAX_AUDIT_LOG_PER_SESSION:-500}"
-      GLOBAL_MAX_ACTIVE_SESSIONS: "${GLOBAL_MAX_ACTIVE_SESSIONS:-2000}"
-      RATE_LIMIT_MUTATIONS_PER_MIN: "${RATE_LIMIT_MUTATIONS_PER_MIN:-60}"
-      SESSION_TTL_MINUTES: "${SESSION_TTL_MINUTES:-45}"
-      IP_SESSIONS_PER_HOUR: "${IP_SESSIONS_PER_HOUR:-20}"
+      MAX_DELTAS_PER_SESSION: "200"
+      MAX_AUDIT_LOG_PER_SESSION: "500"
+      GLOBAL_MAX_ACTIVE_SESSIONS: "2000"
+      RATE_LIMIT_MUTATIONS_PER_MIN: "60"
+      SESSION_TTL_MINUTES: "45"
+      IP_SESSIONS_PER_HOUR: "20"
+      POSTGRES_PASSWORD: ""
     healthcheck:
       test:
         [
@@ -105,11 +98,16 @@ services:
       - max_parallel_workers=0
       - -c
       - max_parallel_workers_per_gather=0
+    env_file:
+      - .env
     environment:
-      POSTGRES_DB: "${POSTGRES_DB:-refergo_control_plane}"
-      POSTGRES_USER: "${POSTGRES_USER:-postgres}"
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}"
       TZ: "UTC"
+      DATABASE_URL: ""
+      DEMO_COOKIE_SECRET: ""
+      DEMO_COOKIE_SECRET_PREVIOUS: ""
+      IP_HASH_SECRET: ""
+      SESSION_KEY_SECRET: ""
+      SESSION_KEY_SECRET_PREVIOUS: ""
     volumes:
       - p1_pgdata:/var/lib/postgresql/data
     healthcheck:
