@@ -1,6 +1,6 @@
 # ReferGo Control Plane
 
-[![CI & Deploy](https://github.com/referkry/refergo-control-plane/actions/workflows/ci-deploy.yml/badge.svg)](https://github.com/referkry/refergo-control-plane/actions/workflows/ci-deploy.yml)
+[![CI & Deploy](https://github.com/ReferCry/refergo-control-plane/actions/workflows/ci-deploy.yml/badge.svg)](https://github.com/ReferCry/refergo-control-plane/actions/workflows/ci-deploy.yml)
 ![Node](https://img.shields.io/badge/node-%3E%3D22-339933)
 ![PostgreSQL](https://img.shields.io/badge/postgresql-17-4169E1)
 
