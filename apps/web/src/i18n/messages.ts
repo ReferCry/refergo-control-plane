@@ -21,6 +21,7 @@ export interface Messages {
     rateLimitedTitle: string;
     unavailableTitle: string;
     retryingIn: string;
+    navLabel: string;
     tabs: {
       overview: string;
       triage: string;
@@ -53,6 +54,7 @@ export interface Messages {
     step3Title: string;
     step3Body: string;
     doneLabel: string;
+    domainTermsLabel: string;
   };
   tooltips: Record<DomainTermKey, string>;
   overview: {
@@ -161,6 +163,10 @@ export interface Messages {
     syncMissingStreak: string;
     syncAbortReason: string;
     syncEmpty: string;
+    previousPage: string;
+    nextPage: string;
+    showingRange: string;
+    ofTotal: string;
   };
   audit: {
     title: string;
@@ -213,6 +219,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       rateLimitedTitle: "Rate limit reached",
       unavailableTitle: "Service temporarily unavailable",
       retryingIn: "Retry after",
+      navLabel: "Workspace sections",
       tabs: {
         overview: "Overview",
         triage: "Triage & Locks",
@@ -248,6 +255,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       step3Body:
         "Search 'tupac' or 'miraflores', toggle Missing Coordinates, and rank Shalom/Olva branches by Haversine distance.",
       doneLabel: "Done",
+      domainTermsLabel: "Peru domain terms:",
     },
     tooltips: {
       Yape: "Yape — Peruvian instant mobile wallet (BCP).",
@@ -363,6 +371,10 @@ export const MESSAGES: Record<Locale, Messages> = {
       syncMissingStreak: "Missing streak",
       syncAbortReason: "Abort reason",
       syncEmpty: "No agency sync runs found.",
+      previousPage: "Previous",
+      nextPage: "Next",
+      showingRange: "Showing",
+      ofTotal: "of",
     },
     audit: {
       title: "Session Audit Log",
@@ -397,7 +409,7 @@ export const MESSAGES: Record<Locale, Messages> = {
   },
   es: {
     app: {
-      title: "ReferGo Control Plane",
+      title: "ReferGo — Panel de Control",
       subtitle: "Entorno de Operaciones B2B por WhatsApp",
       loadingWorkspace: "Inicializando sesión de pruebas aislada...",
       bootstrapErrorTitle: "No se pudo inicializar la sesión de demostración",
@@ -414,6 +426,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       rateLimitedTitle: "Límite de solicitudes alcanzado",
       unavailableTitle: "Servicio temporalmente no disponible",
       retryingIn: "Reintentar en",
+      navLabel: "Secciones del panel",
       tabs: {
         overview: "Resumen",
         triage: "Triaje y Bloqueos",
@@ -449,6 +462,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       step3Body:
         "Busque 'tupac' o 'miraflores', active Sin Coordenadas y ordene sucursales Shalom/Olva por Haversine.",
       doneLabel: "Hecho",
+      domainTermsLabel: "Términos locales (Perú):",
     },
     tooltips: {
       Yape: "Yape — Billetera móvil instantánea del Perú (BCP).",
@@ -564,6 +578,10 @@ export const MESSAGES: Record<Locale, Messages> = {
       syncMissingStreak: "Racha faltante",
       syncAbortReason: "Motivo de aborto",
       syncEmpty: "No hay ejecuciones de sincronización registradas.",
+      previousPage: "Anterior",
+      nextPage: "Siguiente",
+      showingRange: "Mostrando",
+      ofTotal: "de",
     },
     audit: {
       title: "Registro de Auditoría de Sesión",

@@ -30,12 +30,12 @@ test.describe("ReferGo Control Plane sandbox smoke", () => {
 
     await page.goto("/");
 
-    // 1. Zero-login sandbox bootstrap & persistent banner
+    // 1. Zero-login sandbox bootstrap & persistent banner (Spanish default)
     const banner = page.getByTestId("sandbox-banner");
     await expect(banner).toBeVisible();
-    await expect(banner).toContainText(/Demo Mode — Isolated Session/i);
-    await expect(banner).toContainText(/Expires in \d+m/i);
-    await expect(banner).toContainText("SYNTHETIC TEST FIXTURE — NO REAL PII");
+    await expect(banner).toContainText(/Modo Demo — Sesión Aislada/i);
+    await expect(banner).toContainText(/Expira en \d+m/i);
+    await expect(banner).toContainText("DATOS SINTÉTICOS DE PRUEBA — SIN PII REAL");
 
     // Ensure KPIs loaded from real API + Postgres
     await expect(page.getByTestId("kpi-orders-count")).toBeVisible();
@@ -69,11 +69,11 @@ test.describe("ReferGo Control Plane sandbox smoke", () => {
       await expect(page.getByRole("tooltip")).toBeVisible();
     }
 
-    await page.getByTestId("lang-es").click();
-    await expect(banner).toContainText(/Modo Demo — Sesión Aislada/i);
-    await expect(banner).toContainText(/Expira en \d+m/i);
     await page.getByTestId("lang-en").click();
     await expect(banner).toContainText(/Demo Mode — Isolated Session/i);
+    await expect(banner).toContainText(/Expires in \d+m/i);
+    await page.getByTestId("lang-es").click();
+    await expect(banner).toContainText(/Modo Demo — Sesión Aislada/i);
 
     // 3. Escalation triage: OPEN -> HANDLED
     const firstEscalation = page.locator('[data-escalation-status="OPEN"]').first();
@@ -108,7 +108,7 @@ test.describe("ReferGo Control Plane sandbox smoke", () => {
       lockedSessionCard.getByTestId("extend-takeover-btn").click(),
     ]);
     expect(extendRes.status()).toBe(200);
-    await expect(lockedSessionCard).toContainText("EXTEND override");
+    await expect(lockedSessionCard).toContainText("Capa EXTEND");
     const afterExtendText = await lockedSessionCard.getByTestId("session-lock-status").innerText();
     const afterExtendMinutes = parseLockMinutes(afterExtendText);
     expect(afterExtendMinutes).not.toBeNull();
@@ -117,14 +117,14 @@ test.describe("ReferGo Control Plane sandbox smoke", () => {
 
     // Release should mask baseline 45m lock
     await lockedSessionCard.getByTestId("release-takeover-btn").click();
-    await expect(lockedSessionCard).toContainText("RELEASE override");
+    await expect(lockedSessionCard).toContainText("Capa RELEASE");
     await expect(lockedSessionCard.getByTestId("session-lock-status")).toContainText(
-      /Bot active \(unpaused\)/i,
+      /Bot activo \(sin pausa\)/i,
     );
 
     // Re-extending after RELEASE should yield ~30m (NOT resurrect baseline longer lock)
     await lockedSessionCard.getByTestId("extend-takeover-btn").click();
-    await expect(lockedSessionCard).toContainText("EXTEND override");
+    await expect(lockedSessionCard).toContainText("Capa EXTEND");
     const afterReExtendText = await lockedSessionCard.getByTestId("session-lock-status").innerText();
     const afterReExtendMinutes = parseLockMinutes(afterReExtendText);
     expect(afterReExtendMinutes).not.toBeNull();
@@ -193,7 +193,7 @@ test.describe("ReferGo Control Plane sandbox smoke", () => {
 
     // 10. Reset Workspace clears overrides back to baseline
     await page.getByTestId("reset-workspace-btn").click();
-    await expect(page.getByTestId("status-toast")).toContainText(/reset to baseline/i);
+    await expect(page.getByTestId("status-toast")).toContainText(/restablecidos al estado base/i);
     await page.getByTestId("tab-overview").click();
     await expect(page.getByTestId("kpi-open-escalations")).toHaveText(
       String(initialOpenEscalations),

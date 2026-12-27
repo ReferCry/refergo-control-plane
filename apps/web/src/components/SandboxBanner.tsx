@@ -167,19 +167,6 @@ export function SandboxBanner({
           >
             <button
               type="button"
-              data-testid="lang-en"
-              onClick={() => onLocaleChange("en")}
-              aria-pressed={locale === "en"}
-              className={`px-2 py-1 text-xs font-semibold transition ${
-                locale === "en"
-                  ? "bg-sky-600 text-white"
-                  : "text-slate-300 hover:bg-slate-800 hover:text-white"
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
               data-testid="lang-es"
               onClick={() => onLocaleChange("es")}
               aria-pressed={locale === "es"}
@@ -190,6 +177,19 @@ export function SandboxBanner({
               }`}
             >
               ES
+            </button>
+            <button
+              type="button"
+              data-testid="lang-en"
+              onClick={() => onLocaleChange("en")}
+              aria-pressed={locale === "en"}
+              className={`px-2 py-1 text-xs font-semibold transition ${
+                locale === "en"
+                  ? "bg-sky-600 text-white"
+                  : "text-slate-300 hover:bg-slate-800 hover:text-white"
+              }`}
+            >
+              EN
             </button>
           </div>
 

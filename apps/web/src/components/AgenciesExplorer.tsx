@@ -29,12 +29,19 @@ export function AgenciesExplorer({
   const [lngDraft, setLngDraft] = useState<string>(query.lng !== undefined ? String(query.lng) : "");
   const [coordError, setCoordError] = useState<string | null>(null);
 
+  const pageLimit = query.limit ?? 50;
+  const pageOffset = query.offset ?? 0;
+  const rangeStart = totalAgencies === 0 ? 0 : pageOffset + 1;
+  const rangeEnd = Math.min(pageOffset + agencies.length, totalAgencies);
+  const hasPrev = pageOffset > 0;
+  const hasNext = pageOffset + pageLimit < totalAgencies;
+
   const applyCoordinates = (rawLat: string, rawLng: string): void => {
     const trimmedLat = rawLat.trim();
     const trimmedLng = rawLng.trim();
     if (!trimmedLat && !trimmedLng) {
       setCoordError(null);
-      onQueryChange({ ...query, lat: undefined, lng: undefined });
+      onQueryChange({ ...query, lat: undefined, lng: undefined, offset: 0 });
       return;
     }
     const lat = Number(trimmedLat);
@@ -53,21 +60,21 @@ export function AgenciesExplorer({
       return;
     }
     setCoordError(null);
-    onQueryChange({ ...query, lat, lng });
+    onQueryChange({ ...query, lat, lng, offset: 0 });
   };
 
   const handlePreset = (lat: number, lng: number): void => {
     setLatDraft(String(lat));
     setLngDraft(String(lng));
     setCoordError(null);
-    onQueryChange({ ...query, lat, lng });
+    onQueryChange({ ...query, lat, lng, offset: 0 });
   };
 
   const handleClearCoords = (): void => {
     setLatDraft("");
     setLngDraft("");
     setCoordError(null);
-    onQueryChange({ ...query, lat: undefined, lng: undefined });
+    onQueryChange({ ...query, lat: undefined, lng: undefined, offset: 0 });
   };
 
   return (
@@ -103,7 +110,9 @@ export function AgenciesExplorer({
               data-testid="agency-search-input"
               placeholder={t.agencies.searchPlaceholder}
               value={query.q ?? ""}
-              onChange={(e) => onQueryChange({ ...query, q: e.target.value || undefined })}
+              onChange={(e) =>
+                onQueryChange({ ...query, q: e.target.value || undefined, offset: 0 })
+              }
               className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
             />
             <select
@@ -115,6 +124,7 @@ export function AgenciesExplorer({
                 onQueryChange({
                   ...query,
                   brand: v === "shalom" || v === "olva" ? v : undefined,
+                  offset: 0,
                 });
               }}
               className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 focus:border-sky-500 focus:outline-none"
@@ -132,7 +142,11 @@ export function AgenciesExplorer({
                 data-testid="agency-missing-coords-toggle"
                 checked={Boolean(query.missingCoords)}
                 onChange={(e) =>
-                  onQueryChange({ ...query, missingCoords: e.target.checked || undefined })
+                  onQueryChange({
+                    ...query,
+                    missingCoords: e.target.checked || undefined,
+                    offset: 0,
+                  })
                 }
                 className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 text-sky-500 focus:ring-sky-500"
               />
@@ -145,7 +159,11 @@ export function AgenciesExplorer({
                 data-testid="agency-needs-review-toggle"
                 checked={Boolean(query.needsReview)}
                 onChange={(e) =>
-                  onQueryChange({ ...query, needsReview: e.target.checked || undefined })
+                  onQueryChange({
+                    ...query,
+                    needsReview: e.target.checked || undefined,
+                    offset: 0,
+                  })
                 }
                 className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-amber-500"
               />
@@ -158,7 +176,11 @@ export function AgenciesExplorer({
                 data-testid="agency-include-inactive-toggle"
                 checked={Boolean(query.includeInactive)}
                 onChange={(e) =>
-                  onQueryChange({ ...query, includeInactive: e.target.checked || undefined })
+                  onQueryChange({
+                    ...query,
+                    includeInactive: e.target.checked || undefined,
+                    offset: 0,
+                  })
                 }
                 className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 text-slate-400 focus:ring-sky-500"
               />
@@ -296,6 +318,40 @@ export function AgenciesExplorer({
             })}
           </div>
         )}
+
+        {totalAgencies > pageLimit && (
+          <div
+            data-testid="agencies-pagination"
+            className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3 text-xs text-slate-400"
+          >
+            <span className="font-mono tabular-nums">
+              {t.agencies.showingRange} {rangeStart}–{rangeEnd} {t.agencies.ofTotal}{" "}
+              {totalAgencies}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                data-testid="agencies-prev-page"
+                disabled={!hasPrev || loading}
+                onClick={() =>
+                  onQueryChange({ ...query, offset: Math.max(0, pageOffset - pageLimit) })
+                }
+                className="rounded-md border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {t.agencies.previousPage}
+              </button>
+              <button
+                type="button"
+                data-testid="agencies-next-page"
+                disabled={!hasNext || loading}
+                onClick={() => onQueryChange({ ...query, offset: pageOffset + pageLimit })}
+                className="rounded-md border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {t.agencies.nextPage}
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Agency Sync Runs (owned by AgenciesExplorer) */}
@@ -363,6 +419,40 @@ export function AgenciesExplorer({
                 </article>
               );
             })}
+          </div>
+        )}
+
+        {totalAgencies > pageLimit && (
+          <div
+            data-testid="agencies-pagination"
+            className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3 text-xs text-slate-400"
+          >
+            <span className="font-mono tabular-nums">
+              {t.agencies.showingRange} {rangeStart}–{rangeEnd} {t.agencies.ofTotal}{" "}
+              {totalAgencies}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                data-testid="agencies-prev-page"
+                disabled={!hasPrev || loading}
+                onClick={() =>
+                  onQueryChange({ ...query, offset: Math.max(0, pageOffset - pageLimit) })
+                }
+                className="rounded-md border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {t.agencies.previousPage}
+              </button>
+              <button
+                type="button"
+                data-testid="agencies-next-page"
+                disabled={!hasNext || loading}
+                onClick={() => onQueryChange({ ...query, offset: pageOffset + pageLimit })}
+                className="rounded-md border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-semibold text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {t.agencies.nextPage}
+              </button>
+            </div>
           </div>
         )}
       </section>

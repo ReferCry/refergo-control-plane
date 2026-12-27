@@ -95,7 +95,7 @@ export function QuickstartChecklist({
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-800/80 pt-3 text-[11px] text-slate-400">
-        <span className="mr-1 font-medium text-slate-500">Peru domain terms:</span>
+        <span className="mr-1 font-medium text-slate-500">{t.checklist.domainTermsLabel}</span>
         <TermTooltip term="Yape" t={t} />
         <TermTooltip term="Plin" t={t} />
         <TermTooltip term="Shalom" t={t} />

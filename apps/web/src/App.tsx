@@ -38,8 +38,12 @@ interface BannerNotice {
 }
 
 export function App() {
-  const [locale, setLocale] = useState<Locale>("en");
+  const [locale, setLocale] = useState<Locale>("es");
   const t = MESSAGES[locale];
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   const [session, setSession] = useState<SandboxSessionResponse | null>(null);
   const [bootstrapping, setBootstrapping] = useState<boolean>(true);
@@ -477,7 +481,7 @@ export function App() {
           <>
             {/* Navigation Tabs */}
             <nav
-              aria-label="Workspace sections"
+              aria-label={t.app.navLabel}
               className="flex gap-1.5 overflow-x-auto border-b border-slate-800 pb-2"
             >
               {tabs.map((tab) => {
