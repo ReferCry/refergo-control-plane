@@ -32,4 +32,4 @@ TO p1_app;
 
 -- Read-only backup access across all refergo_ops tables and sequences.
 GRANT SELECT ON ALL TABLES IN SCHEMA refergo_ops TO p1_backup;
-GRANT SELECT ON ALL SEQUENCES IN SCHEMA refergo_ops TO p1_backup;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA refergo_ops TO p1_backup;

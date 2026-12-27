@@ -47,8 +47,11 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA refergo_bot GRANT SELECT ON TABLES TO p1_app;
 -- Explicitly block chat history table from PUBLIC and p1_app.
 REVOKE ALL ON TABLE public.refergo_bot_ai_chat_histories FROM PUBLIC, p1_app;
 
--- Read-only backup access to refergo_bot and public.refergo_bot_ai_chat_histories.
+-- Read-only backup access to refergo_bot and public.refergo_bot_ai_chat_histories (incl. sequences for pg_dump).
 GRANT USAGE ON SCHEMA refergo_bot TO p1_backup;
 GRANT SELECT ON ALL TABLES IN SCHEMA refergo_bot TO p1_backup;
+GRANT SELECT ON ALL SEQUENCES IN SCHEMA refergo_bot TO p1_backup;
 GRANT SELECT ON TABLE public.refergo_bot_ai_chat_histories TO p1_backup;
+GRANT SELECT ON SEQUENCE public.refergo_bot_ai_chat_histories_id_seq TO p1_backup;
 ALTER DEFAULT PRIVILEGES IN SCHEMA refergo_bot GRANT SELECT ON TABLES TO p1_backup;
+ALTER DEFAULT PRIVILEGES IN SCHEMA refergo_bot GRANT SELECT ON SEQUENCES TO p1_backup;
